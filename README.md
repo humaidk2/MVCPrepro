@@ -1,97 +1,83 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# MVCP / Fabric commit-merge glitch — minimal reproduction
 
-# Getting Started
+A minimal [**React Native**](https://reactnative.dev) project reproducing a
+`maintainVisibleContentPosition` (MVCP) glitch on Android with the New
+Architecture (Fabric).
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## The bug
 
-## Step 1: Start Metro
+On Android with the New Architecture, a `FlatList` using
+`maintainVisibleContentPosition` visibly glitches/jumps the entire list when a
+new item is prepended — but only when list rows have non-trivial content
+(nested views, multiple `Text` components, content-driven heights). With a
+single `<View><Text/></View>` row the glitch does not occur.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- **Environment:** RN 0.85.3, New Architecture enabled, native-stack, Android.
+- **Symptom:** tap the **Add** button repeatedly. The whole list jumps/glitches
+  on each insert instead of smoothly preserving scroll position.
+- **Not specific to:** Reanimated, Gesture Handler, item count, or inverted
+  lists. The glitch correlates with per-row commit/measurement cost.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+### Bisection findings
+
+- Plain rows (single `View` + `Text`): no glitch at any tested item count.
+- Heavy rows (nested `View`s, multiple `Text`): glitches at ~50+ items.
+- Switching to index-based keys removes the glitch (but breaks item identity
+  and insert animations — not a real fix).
+- Removing `maintainVisibleContentPosition` removes the glitch (but no longer
+  preserves scroll position on insert).
+- Declaring fixed heights via `getItemLayout` removes the glitch — pointing at
+  shadow-tree measurement during commit as the racing operation.
+
+### Suspected root cause
+
+`LazyShadowTreeRevisionConsistencyManager::updateCurrentRevision` appears to
+select a stale shadow-tree revision when commits merge during MVCP's scroll
+position correction. Believed related to RN PR #56513 and the renderer team's
+skipped Cluster E consistency test.
+
+### Related feature flag
+
+- `enableFabricCommitBranching = false` (default): insert glitch via the MVCP
+  commit-merge race.
+- `enableFabricCommitBranching = true`: insert glitch disappears, but a
+  bootsplash flash appears on back navigation (a separate bug in the same
+  shadow-tree consistency code area).
+
+## Reproducing
+
+> **Note:** Make sure you have completed the
+> [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment)
+> guide first.
+
+From the project root:
 
 ```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
+npm install
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
+When the app launches, repeatedly tap the **Add** button at the bottom. The
+list will visibly glitch/jump on each insertion.
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+## Recordings
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+The glitch is brief at full speed; the slowed-down captures make it obvious.
 
-```sh
-bundle install
-```
+**Normal speed**
 
-Then, and every time you update your native dependencies, run:
+https://github.com/humaidk2/MVCPrepro/raw/main/screenRecordings/normal.mp4
 
-```sh
-bundle exec pod install
-```
+**10% speed**
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+https://github.com/humaidk2/MVCPrepro/raw/main/screenRecordings/slow10.mp4
 
-```sh
-# Using npm
-npm run ios
+**5% speed**
 
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+https://github.com/humaidk2/MVCPrepro/raw/main/screenRecordings/slow5.mp4
 
 # Learn More
 
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- [React Native Website](https://reactnative.dev)
+- [`@facebook/react-native`](https://github.com/facebook/react-native) — the
+  React Native GitHub repository.
