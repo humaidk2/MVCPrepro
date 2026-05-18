@@ -66,15 +66,15 @@ The glitch is brief at full speed; the slowed-down captures make it obvious.
 
 **Normal speed**
 
-https://github.com/humaidk2/MVCPrepro/raw/main/screenRecordings/normal.mp4
+https://github.com/user-attachments/assets/e107378d-c108-4423-9a77-18815d6addf9
 
 **10% speed**
 
-https://github.com/humaidk2/MVCPrepro/raw/main/screenRecordings/slow10.mp4
+https://github.com/user-attachments/assets/8e3a6889-5166-4ca4-a295-874c5b7f9819
 
 **5% speed**
 
-https://github.com/humaidk2/MVCPrepro/raw/main/screenRecordings/slow5.mp4
+https://github.com/user-attachments/assets/80e6a927-d32d-4bc8-a985-200177413752
 
 # Learn More
 
