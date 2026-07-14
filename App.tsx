@@ -41,7 +41,7 @@ const LOREM =
   );
 
 const makeText = (): string => {
-  const wordCount = Math.floor(randBetween(200, 300));
+  const wordCount = Math.floor(randBetween(2000, 3000));
   const start = Math.floor(randBetween(0, LOREM.length - wordCount));
   return LOREM.slice(start, start + wordCount).join(' ');
 };
@@ -58,7 +58,7 @@ function makeItem(seed?: number): Item {
   };
 }
 
-const SEED_COUNT = 2000;
+const SEED_COUNT = 5000;
 const initialData: Item[] = Array.from({ length: SEED_COUNT }, (_, i) =>
   makeItem(i),
 );
@@ -157,9 +157,9 @@ function AppContent() {
             ? { minIndexForVisible: 0, autoscrollToTopThreshold: 10 }
             : undefined
         }
-        initialNumToRender={20}
-        maxToRenderPerBatch={200}
-        windowSize={5}
+        initialNumToRender={150}
+        maxToRenderPerBatch={150}
+        windowSize={10}
         removeClippedSubviews={false}
         keyboardShouldPersistTaps="handled"
         onScrollToIndexFailed={onScrollToIndexFailed}
