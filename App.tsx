@@ -41,7 +41,7 @@ const LOREM =
   );
 
 const makeText = (): string => {
-  const wordCount = Math.floor(randBetween(2, 30));
+  const wordCount = Math.floor(randBetween(200, 300));
   const start = Math.floor(randBetween(0, LOREM.length - wordCount));
   return LOREM.slice(start, start + wordCount).join(' ');
 };
@@ -158,7 +158,7 @@ function AppContent() {
             : undefined
         }
         initialNumToRender={20}
-        maxToRenderPerBatch={20}
+        maxToRenderPerBatch={200}
         windowSize={5}
         removeClippedSubviews={false}
         keyboardShouldPersistTaps="handled"
